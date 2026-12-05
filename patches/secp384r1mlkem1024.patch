@@ -1,0 +1,49 @@
+diff --git a/option/tls.go b/option/tls.go
+index 5c807d6..a229608 100644
+--- a/option/tls.go
++++ b/option/tls.go
+@@ -155,11 +155,12 @@ func (o *OutboundTLSOptionsContainer) ReplaceOutboundTLSOptions(options *Outboun
+ type CurvePreference tls.CurveID
+ 
+ const (
+-	CurveP256      = 23
+-	CurveP384      = 24
+-	CurveP521      = 25
+-	X25519         = 29
+-	X25519MLKEM768 = 4588
++	CurveP256          = 23
++	CurveP384          = 24
++	CurveP521          = 25
++	X25519             = 29
++	X25519MLKEM768     = 4588
++	SecP384r1MLKEM1024 = 4589
+ )
+ 
+ func (c CurvePreference) MarshalJSON() ([]byte, error) {
+@@ -175,6 +176,8 @@ func (c CurvePreference) MarshalJSON() ([]byte, error) {
+ 		stringValue = "X25519"
+ 	case CurvePreference(X25519MLKEM768):
+ 		stringValue = "X25519MLKEM768"
++	case CurvePreference(SecP384r1MLKEM1024):
++		stringValue = "SecP384r1MLKEM1024"
+ 	default:
+ 		return nil, E.New("unknown curve id: ", int(c))
+ 	}
+@@ -198,6 +201,8 @@ func (c *CurvePreference) UnmarshalJSON(data []byte) error {
+ 		*c = CurvePreference(X25519)
+ 	case "X25519MLKEM768":
+ 		*c = CurvePreference(X25519MLKEM768)
++	case "SECP384R1MLKEM1024":
++		*c = CurvePreference(SecP384r1MLKEM1024)
+ 	default:
+ 		return E.New("unknown curve name: ", stringValue)
+ 	}
+@@ -205,7 +210,7 @@ func (c *CurvePreference) UnmarshalJSON(data []byte) error {
+ }
+ 
+ func (c CurvePreference) DescribeSchema(builder schema.Builder) (*schema.Node, error) {
+-	return schema.StringEnum("P256", "P384", "P521", "X25519", "X25519MLKEM768"), nil
++	return schema.StringEnum("P256", "P384", "P521", "X25519", "X25519MLKEM768", "SecP384r1MLKEM1024"), nil
+ }
+ 
+ type InboundRealityOptions struct {

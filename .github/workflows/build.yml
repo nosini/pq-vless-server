@@ -1,0 +1,86 @@
+# Build the patched sing-box, check the binaries against build.conf's
+# SHA-256s, push the arm64 image to ghcr.io/<owner>/<repository> and attest
+# where the image and binaries came from (README.md).
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Go
+        run: |
+          go_version=$(sed -n 's/^go_version=//p' build.conf)
+          go_sha256=$(sed -n 's/^go_sha256=//p' build.conf)
+          curl -fsSL -o "$RUNNER_TEMP/go.tar.gz" "https://go.dev/dl/$go_version.linux-amd64.tar.gz"
+          echo "$go_sha256  $RUNNER_TEMP/go.tar.gz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/go.tar.gz"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+
+      - name: Build and check the binaries, build the image
+        env:
+          IMAGE_SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          version=$(sed -n 's/^version=//p' build.conf)-$(sed -n 's/^build=//p' build.conf)
+          ./build.sh --image "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Push the image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          podman push --digestfile "$RUNNER_TEMP/digest" "$IMAGE:v$VERSION"
+          podman logout ghcr.io
+          echo "DIGEST=$(cat "$RUNNER_TEMP/digest")" >> "$GITHUB_ENV"
+          {
+            echo "### $IMAGE:v$VERSION"
+            echo
+            echo "\`$IMAGE:v$VERSION@$(cat "$RUNNER_TEMP/digest")\`"
+            echo
+            echo '```'
+            (cd "out/$VERSION" && sha256sum sing-box-arm64 sing-box-amd64)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest the image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ env.DIGEST }}
+          push-to-registry: true
+
+      - name: Attest the binaries
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/${{ env.VERSION }}/sing-box-*
+
+      - name: Keep the binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sing-box-${{ env.VERSION }}
+          path: out/${{ env.VERSION }}/sing-box-*
+          if-no-files-found: error
+          retention-days: 90
