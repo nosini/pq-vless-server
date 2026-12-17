@@ -1,9 +1,8 @@
 # The patched sing-box (build.sh) on an empty image with the CA bundle and
 # time zone data of upstream's image: no shell, no package manager, no
 # upstream binary in a lower layer. Only FROM and COPY, so the arm64 image
-# builds on any host without emulation. upstream is v1.14.6's arm64 image;
-# v1.14.7 has no upstream image (2026-12-04).
-FROM ghcr.io/sagernet/sing-box:v1.14.6@sha256:d26bc5b99175f59f2346eb2247dd58f39c3100c943952bab95c083bbdf0f50c0 AS upstream
+# builds on any host without emulation.
+FROM ghcr.io/sagernet/sing-box:v1.15.0-beta.1@sha256:221657f1733aeff3606013c2dd75edd65f78514d864f0167f344c0649949d79e AS upstream
 
 FROM scratch
 LABEL org.opencontainers.image.licenses=GPL-3.0-or-later

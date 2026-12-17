@@ -6,30 +6,30 @@ sing-box or SagerNet; report problems with this build here, not upstream.
 
 What differs from upstream's release:
 
-- **Go 1.27**, for ML-DSA certificates in TLS 1.3. Upstream's 1.14 releases
-  are built with Go 1.26, which has none.
+- **Go 1.27**, for ML-DSA certificates in TLS 1.3. Upstream's 1.15.0-beta.1
+  release uses Go 1.26, which has none.
 - **`patches/secp384r1mlkem1024.patch`**: lets `curve_preferences` name
   `SecP384r1MLKEM1024` (TLS group 4589). Go supports it; sing-box's option
-  parser stops at `X25519MLKEM768` (1.14.7 and 1.15.0-alpha.16).
+  parser stops at `X25519MLKEM768` (1.15.0-beta.1).
 - **The image** is `scratch` with the binary, the CA bundle and time zone data
   taken from upstream's pinned image: no shell, no package manager.
 
 `build.conf` pins the upstream commit, the Go release (with the tarball's
 SHA-256) and the SHA-256 of both binaries. The version is upstream's plus
-`-pq1`, as `sing-box version` shows and as the image tag (`v1.14.7-pq1`) says.
+`-pq1`, as `sing-box version` shows and as the image tag (`v1.15.0-beta.1-pq1`) says.
 
 ## Using it
 
 Pin the image by digest; the workflow's summary shows the reference:
 
 ```
-ghcr.io/<owner>/<repository>:v1.14.7-pq1@sha256:<digest>
+ghcr.io/<owner>/<repository>:v1.15.0-beta.1-pq1@sha256:<digest>
 ```
 
 Check where it came from with the GitHub CLI:
 
 ```sh
-gh attestation verify oci://ghcr.io/<owner>/<repository>:v1.14.7-pq1 --repo <owner>/<repository>
+gh attestation verify oci://ghcr.io/<owner>/<repository>:v1.15.0-beta.1-pq1 --repo <owner>/<repository>
 ```
 
 The build is reproducible: building `build.conf`'s commit with the same Go
